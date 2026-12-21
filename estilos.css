@@ -81,14 +81,28 @@ button:disabled{opacity:.5;cursor:default;transform:none}
 .lista li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--linea)}
 .lista li:last-child{border-bottom:0}
 
-/* Deseos como etiquetas de regalo */
-.etiquetas{display:grid;gap:10px;padding-left:14px}
-.etiqueta{position:relative;display:grid;gap:2px;background:var(--viejo);border-radius:6px 16px 16px 6px;padding:10px 14px 10px 30px;box-shadow:0 4px 10px -8px rgba(94,10,23,.6)}
-.etiqueta::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--crema);box-shadow:inset 0 0 0 1.5px var(--oro)}
-.etiqueta::after{content:"";position:absolute;left:-14px;top:50%;width:26px;height:1.5px;background:var(--oro)}
-.etiqueta b{font-family:"Playfair Display",serif;color:var(--vino)}
-.etiqueta small{color:var(--suave)}
-.etiqueta a{font-weight:800;color:var(--rojo);word-break:break-all}
+/* La lista de la persona que me tocó */
+.regalo{display:grid;gap:12px;margin-top:6px}
+.regalo-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.regalo-cab .guion{font-size:1.45em;color:var(--rojo)}
+.en-vivo{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--pino);background:#fff;padding:4px 11px;border-radius:999px;box-shadow:inset 0 0 0 1.5px #b9d2bc}
+.en-vivo i{width:8px;height:8px;border-radius:50%;background:#2e9d5b}
+.deseos-otro{display:grid;gap:12px;padding-left:14px}
+.deseo-card{position:relative;display:grid;gap:8px;background:var(--viejo);border-radius:8px 18px 18px 8px;padding:14px 14px 14px 32px;box-shadow:0 6px 14px -10px rgba(94,10,23,.6)}
+.deseo-card::before{content:"";position:absolute;left:12px;top:24px;width:10px;height:10px;border-radius:50%;background:var(--crema);box-shadow:inset 0 0 0 1.5px var(--oro)}
+.deseo-card::after{content:"";position:absolute;left:-14px;top:28.5px;width:28px;height:1.5px;background:var(--oro)}
+.deseo-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.deseo-top b{font-family:"Playfair Display",serif;color:var(--vino);font-size:17px;line-height:1.3;overflow-wrap:anywhere;padding-top:8px}
+.corazon{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#fff;color:#d8bfa6;font-size:20px;box-shadow:inset 0 0 0 1.5px var(--linea)}
+.corazon[aria-pressed=true]{background:linear-gradient(180deg,#c8323f,#8e1b2b);color:#fff;box-shadow:0 2px 0 #4d0812}
+.deseo-card.elegido{background:#f9e4df;box-shadow:0 0 0 2px var(--rojo),0 8px 18px -10px rgba(94,10,23,.6)}
+.cinta{position:absolute;top:-10px;right:58px;background:var(--rojo);color:#fff6e3;font-size:12px;font-weight:800;padding:3px 10px;border-radius:6px;box-shadow:0 2px 0 #4d0812}
+.deseo-card .boton{justify-self:start}
+.chip.pasa{background:#fff3d6;color:#7a4b00;box-shadow:inset 0 0 0 1.5px #e0a03a}
+.vacio-vivo{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;background:#fff;border-radius:14px;padding:14px;box-shadow:inset 0 0 0 1.5px var(--linea)}
+.vacio-vivo svg{width:54px;height:54px}.vacio-vivo p{margin:0;color:var(--suave)}.vacio-vivo b{color:var(--vino)}
+.aviso-vivo{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:60;transform:translateX(-50%);max-width:calc(100vw - 32px);
+  background:linear-gradient(180deg,#8e1b2b,#6e0d1c);color:#fff6e3;font-weight:800;padding:12px 18px;border-radius:999px;box-shadow:0 10px 24px -8px rgba(0,0,0,.5),inset 0 0 0 2px var(--oro2);text-align:center}
 .editor{display:grid;gap:12px}
 .item{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px;align-items:center;padding:10px;background:var(--viejo);border-radius:6px 16px 16px 6px}
 .item .link{grid-column:1/3}
@@ -140,6 +154,9 @@ button:disabled{opacity:.5;cursor:default;transform:none}
   .burbuja{animation:pop .35s cubic-bezier(.2,.8,.3,1.35)}
   .sello{animation:latido 2.2s ease-in-out infinite}
   .sobre.abierto .sello{animation:none}
+  .en-vivo i{animation:pulso 1.6s ease-in-out infinite}
+  .deseo-card.nuevo{animation:resaltar 2.4s ease-out}
+  .aviso-vivo{animation:subir .4s cubic-bezier(.2,.8,.3,1.3)}
 }
 @keyframes mecer{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 @keyframes mecer-lazo{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
@@ -148,3 +165,6 @@ button:disabled{opacity:.5;cursor:default;transform:none}
 @keyframes estampar{from{opacity:0;transform:scale(1.4) rotate(-10deg)}to{opacity:1;transform:rotate(-2deg)}}
 @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 @keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes pulso{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
+@keyframes resaltar{0%{transform:scale(.96);box-shadow:0 0 0 4px var(--oro2)}60%{box-shadow:0 0 0 4px var(--oro2)}100%{transform:none}}
+@keyframes subir{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}

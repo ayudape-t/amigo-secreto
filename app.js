@@ -48,7 +48,6 @@ const fmtFecha = f => new Date(f + 'T12:00:00').toLocaleDateString('es-PE', { we
 const enlace = inv => location.origin + location.pathname + '#/g/' + inv;
 const waLink = (inv, g) => 'https://wa.me/?text=' + encodeURIComponent(`¡Te invito a nuestro amigo secreto «${g.nombre}»! 🎁 Entra, escribe tu lista de deseos y espera el sorteo: ${enlace(inv)}`);
 const datos = g => `<div class="datos">${g.fecha ? `<span class="chip">${esc(fmtFecha(g.fecha))}</span>` : ''}<span class="chip">${g.precio_max ? 'Máximo ' + esc(soles(g.precio_max)) : 'Sin precio máximo'}</span></div>`;
-const etiquetas = (arr, vacio) => arr.length ? `<div class="etiquetas">${arr.map(d => `<div class="etiqueta"><b>${esc(d.texto)}</b>${d.precio != null ? `<small>Aprox. ${esc(soles(d.precio))}</small>` : ''}${/^https:\/\//.test(d.link || '') ? `<a href="${esc(d.link)}" target="_blank" rel="noopener nofollow">Ver link</a>` : ''}</div>`).join('')}</div>` : `<p class="nota">${esc(vacio)}</p>`;
 
 // ===== Dibujos (propios, estilo Navidad vintage) =====
 const LAZO = `<svg class="lazo" viewBox="0 0 140 120" aria-hidden="true"><defs><linearGradient id="terciopelo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8323f"/><stop offset=".55" stop-color="#8e1b2b"/><stop offset="1" stop-color="#4d0812"/></linearGradient></defs>
@@ -238,9 +237,83 @@ async function verGrupo(inv) {
 }
 
 // ===== Mi panel: el sobre, mi código, mi lista, participantes y sorteo =====
-let deseos = [];
+let deseos = [], estado = null, vivo = null;
+
+// La lista de la persona que me tocó: tarjetas con presupuesto, link y ♥ privado para marcar mi elección
+const claveElegido = inv => 'as-elegido-' + inv;
+function htmlRegalo(inv, a, g, antes) {
+  const elegido = leer(claveElegido(inv)), n = a.deseos.length;
+  const tarjetas = a.deseos.map(d => {
+    const pasa = g.precio_max && d.precio != null && Number(d.precio) > Number(g.precio_max);
+    const presupuesto = g.precio_max && d.precio != null ? `<span class="chip ${pasa ? 'pasa' : 'si'}">${pasa ? 'Pasa el máximo' : 'Dentro del presupuesto'}</span>` : '';
+    const mio = elegido === d.texto, nuevo = antes && !antes.has(d.texto);
+    return `<article class="deseo-card${mio ? ' elegido' : ''}${nuevo ? ' nuevo' : ''}">
+      ${mio ? '<span class="cinta">Mi elección</span>' : ''}
+      <div class="deseo-top"><b>${esc(d.texto)}</b><button type="button" class="corazon" data-elegir="${esc(d.texto)}" aria-pressed="${mio}" aria-label="${mio ? 'Quitar como mi elección' : 'Marcar como el regalo que elijo'}">♥</button></div>
+      ${d.precio != null || presupuesto ? `<div class="datos">${d.precio != null ? `<span class="chip">Aprox. ${esc(soles(d.precio))}</span>` : ''}${presupuesto}</div>` : ''}
+      ${/^https:\/\//.test(d.link || '') ? `<a class="boton sec chico" href="${esc(d.link)}" target="_blank" rel="noopener nofollow">Ver dónde comprarlo</a>` : ''}
+    </article>`;
+  }).join('');
+  return `<div class="regalo-cab"><h3>La lista de <span class="guion">${esc(a.nombre)}</span></h3><span class="en-vivo"><i></i>En vivo</span></div>
+    <p class="nota">${n ? `${n} ${n === 1 ? 'idea' : 'ideas'}` : 'Sin ideas todavía'}${g.precio_max ? ` · Máximo ${esc(soles(g.precio_max))}` : ''}${g.fecha ? ` · ${esc(fmtFecha(g.fecha))}` : ''}</p>
+    ${n ? `<div class="deseos-otro">${tarjetas}</div><p class="nota">Lo que marcas con ♥ solo lo ves tú, en este celular.</p>`
+        : `<div class="vacio-vivo">${ICONOS.etiqueta}<p><b>${esc(a.nombre)} todavía no escribe su lista.</b><br>Apenas la escriba, aparecerá aquí sola. No hace falta recargar.</p></div>`}`;
+}
+function conectarRegalo(inv) {
+  $('regalo').querySelectorAll('[data-elegir]').forEach(b => b.addEventListener('click', () => {
+    escribir(claveElegido(inv), leer(claveElegido(inv)) === b.dataset.elegir ? null : b.dataset.elegir);
+    $('regalo').innerHTML = htmlRegalo(inv, estado.asignado, estado.grupo); conectarRegalo(inv);
+  }));
+}
+function htmlSobre(inv, r) {
+  return `<section class="tarjeta" id="tarjeta-sobre" style="--i:0">${ACEBO}<h2>Tu misión navideña</h2>
+    <div class="sobre-zona" id="sobre-zona"><div class="sobre" id="sobre" role="button" tabindex="0" aria-label="Abrir el sobre para ver a quién le regalas">
+      <div class="sobre-fondo"></div>
+      <div class="carta"><span class="etq">Te tocó regalarle a</span><span class="nombre">${esc(r.asignado.nombre)}</span></div>
+      <div class="sobre-frente"></div><div class="solapa"></div><div class="sello">${ESTRELLA}</div>
+    </div></div>
+    <p class="toca" id="toca">Toca el sobre para abrirlo</p>
+    <div id="regalo" class="regalo" hidden>${htmlRegalo(inv, r.asignado, r.grupo)}</div>
+  </section>`;
+}
+function conectarSobre(inv) {
+  const sobre = $('sobre');
+  const abrir = () => {
+    sobre.classList.add('abierto'); $('sobre-zona').classList.add('abierto');
+    $('regalo').hidden = false; $('toca').hidden = true; sobre.setAttribute('aria-label', 'Sobre abierto');
+    escribir('as-abierto-' + inv, '1'); cerrarTour();
+  };
+  if (leer('as-abierto-' + inv)) abrir();
+  sobre.addEventListener('click', abrir);
+  sobre.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
+  conectarRegalo(inv);
+}
+const htmlInfo = r => `<span class="etq">Grupo</span><h2>${esc(r.grupo.nombre)}</h2>${datos(r.grupo)}
+  ${r.grupo.sorteado ? '' : `<p class="nota">Todavía no se hace el sorteo. ${r.yo.es_org ? 'Tú lo haces cuando estén todos.' : 'Lo hace quien organiza cuando estén todos: el sobre aparecerá aquí solo.'}</p>`}`;
+function htmlParticipantes(inv, r) {
+  const g = r.grupo, yo = r.yo, n = r.participantes.length;
+  return `<h3>Participantes (${n})</h3>
+    <ul class="lista">${r.participantes.map(p => `<li><span>${esc(p.nombre)}${p.id === yo.id ? ' (tú)' : ''}${p.es_org ? ' · organiza' : ''}</span>
+      <span class="datos"><span class="chip ${p.tiene_lista ? 'si' : ''}" ${p.id === yo.id ? 'id="mi-chip"' : ''}>${p.tiene_lista ? '✓ Con lista' : 'Sin lista'}</span>${yo.es_org && !g.sorteado && p.id !== yo.id ? `<button type="button" class="peligro" data-quitar="${esc(p.id)}">Quitar</button>` : ''}</span></li>`).join('')}</ul>
+    ${g.sorteado ? '' : `<a class="boton wa" id="invitar" target="_blank" rel="noopener" href="${esc(waLink(inv, g))}">Invitar por WhatsApp</a>
+      <p class="nota">O comparte este enlace: <b>${esc(enlace(inv))}</b></p>`}
+    ${yo.es_org && !g.sorteado ? `<button type="button" id="sortear" ${n < 3 ? 'disabled' : ''}>Sortear (${n} ${n === 1 ? 'persona' : 'personas'})</button>${n < 3 ? '<p class="nota">Se necesitan al menos 3 personas.</p>' : ''}` : ''}
+    <p class="msg" id="p-msg" role="alert"></p>`;
+}
+function conectarParticipantes(inv, cod) {
+  $('tarjeta-part').querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => {
+    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+    conBoton(b, $('p-msg'), async () => { await rpc('quitar_participante', { p_invitacion: inv, p_codigo: cod, p_id: b.dataset.quitar }); panel(inv, cod); });
+  }));
+  $('sortear')?.addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Sortear ya? Después nadie más podrá unirse'; return; }
+    conBoton(b, $('p-msg'), async () => { await rpc('sortear', { p_invitacion: inv, p_codigo: cod }); panel(inv, cod); });
+  });
+}
+
 async function panel(inv, cod) {
-  cerrarTour();
+  cerrarTour(); detenerVivo();
   app.innerHTML = '<p class="cargando">Cargando…</p>';
   let r;
   try { r = await rpc('entrar', { p_invitacion: inv, p_codigo: cod }); }
@@ -248,7 +321,8 @@ async function panel(inv, cod) {
     if (e.estado === 'codigo_incorrecto') { memoria.olvidar(inv); return verGrupo(inv); }
     return errorTarjeta(e.message);
   }
-  const g = r.grupo, yo = r.yo, n = r.participantes.length, destacado = nuevoCodigo === cod;
+  estado = r;
+  const g = r.grupo, yo = r.yo, destacado = nuevoCodigo === cod;
   memoria.recordar(inv, g.nombre);
   deseos = yo.deseos.map(d => ({ ...d }));
   const tarjetaCodigo = i => `<section class="tarjeta" style="--i:${i}"><h3>${destacado ? '¡Listo! Este es tu código' : 'Tu código secreto'}</h3>
@@ -257,20 +331,9 @@ async function panel(inv, cod) {
       <span class="valor">${g.precio_max ? esc(soles(g.precio_max)) : '✶'}</span></div>
     <p class="nota">Anótalo o tómale captura: con él entras desde otro celular. Este celular ya lo recuerda.</p></section>`;
   app.innerHTML = `
-  ${r.asignado ? `<section class="tarjeta" style="--i:0">${ACEBO}<h2>Tu misión navideña</h2>
-    <div class="sobre-zona" id="sobre-zona"><div class="sobre" id="sobre" role="button" tabindex="0" aria-label="Abrir el sobre para ver a quién le regalas">
-      <div class="sobre-fondo"></div>
-      <div class="carta"><span class="etq">Te tocó regalarle a</span><span class="nombre">${esc(r.asignado.nombre)}</span></div>
-      <div class="sobre-frente"></div><div class="solapa"></div><div class="sello">${ESTRELLA}</div>
-    </div></div>
-    <p class="toca" id="toca">Toca el sobre para abrirlo</p>
-    <div id="regalo" hidden>${datos(g)}<span class="etq">Su lista de deseos</span>${etiquetas(r.asignado.deseos, 'Todavía no escribió su lista. Vuelve a mirar más tarde.')}</div>
-  </section>` : ''}
+  ${r.asignado ? htmlSobre(inv, r) : ''}
   ${destacado ? tarjetaCodigo(1) : ''}
-  <section class="tarjeta" style="--i:2">
-    <span class="etq">Grupo</span><h2>${esc(g.nombre)}</h2>${datos(g)}
-    ${g.sorteado ? '' : `<p class="nota">Todavía no se hace el sorteo. ${yo.es_org ? 'Tú lo haces cuando estén todos.' : 'Lo hace quien organiza cuando estén todos.'}</p>`}
-  </section>
+  <section class="tarjeta" id="tarjeta-info" style="--i:2">${htmlInfo(r)}</section>
   <section class="tarjeta" style="--i:3">
     <h3>Mi lista de deseos</h3>
     <p class="nota">Hasta 10 ideas, para que quien te toque sepa qué regalarte${g.precio_max ? ` (máximo ${esc(soles(g.precio_max))})` : ''}.</p>
@@ -278,32 +341,14 @@ async function panel(inv, cod) {
     <div class="acciones"><button type="button" class="sec" id="agregar">+ Agregar deseo</button><button type="button" id="guardar">Guardar mi lista</button></div>
     <p class="msg" id="d-msg" role="status"></p>
   </section>
-  <section class="tarjeta" style="--i:4">
-    <h3>Participantes (${n})</h3>
-    <ul class="lista">${r.participantes.map(p => `<li><span>${esc(p.nombre)}${p.id === yo.id ? ' (tú)' : ''}${p.es_org ? ' · organiza' : ''}</span>
-      <span class="datos"><span class="chip ${p.tiene_lista ? 'si' : ''}" ${p.id === yo.id ? 'id="mi-chip"' : ''}>${p.tiene_lista ? '✓ Con lista' : 'Sin lista'}</span>${yo.es_org && !g.sorteado && p.id !== yo.id ? `<button type="button" class="peligro" data-quitar="${esc(p.id)}">Quitar</button>` : ''}</span></li>`).join('')}</ul>
-    ${g.sorteado ? '' : `<a class="boton wa" id="invitar" target="_blank" rel="noopener" href="${esc(waLink(inv, g))}">Invitar por WhatsApp</a>
-      <p class="nota">O comparte este enlace: <b>${esc(enlace(inv))}</b></p>`}
-    ${yo.es_org && !g.sorteado ? `<button type="button" id="sortear" ${n < 3 ? 'disabled' : ''}>Sortear (${n} ${n === 1 ? 'persona' : 'personas'})</button>${n < 3 ? '<p class="nota">Se necesitan al menos 3 personas.</p>' : ''}` : ''}
-    <button type="button" class="sec" id="actualizar">Actualizar</button>
-    <p class="msg" id="p-msg" role="alert"></p>
-  </section>
+  <section class="tarjeta" id="tarjeta-part" style="--i:4">${htmlParticipantes(inv, r)}</section>
   ${destacado ? '' : tarjetaCodigo(5)}
   <button type="button" class="sec" id="salir">Salir de este grupo en este celular</button>`;
   nuevoCodigo = '';
   pintarEditor();
+  if (r.asignado) conectarSobre(inv);
+  conectarParticipantes(inv, cod);
 
-  const sobre = $('sobre');
-  if (sobre) {
-    const abrir = () => {
-      sobre.classList.add('abierto'); $('sobre-zona').classList.add('abierto');
-      $('regalo').hidden = false; $('toca').hidden = true; sobre.setAttribute('aria-label', 'Sobre abierto');
-      escribir('as-abierto-' + inv, '1'); cerrarTour();
-    };
-    if (leer('as-abierto-' + inv)) abrir();
-    sobre.addEventListener('click', abrir);
-    sobre.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
-  }
   $('editor').addEventListener('input', e => {
     const i = e.target.dataset.i, k = e.target.dataset.k;
     if (i != null) { deseos[i][k] = e.target.value; $('d-msg').textContent = ''; }
@@ -325,22 +370,52 @@ async function panel(inv, cod) {
     $('mi-chip').className = 'chip' + (deseos.length ? ' si' : ''); $('mi-chip').textContent = deseos.length ? '✓ Con lista' : 'Sin lista';
     $('d-msg').innerHTML = `<span class="ok">Lista guardada ✓</span>${malos ? ' · Los links deben empezar con https://; quitamos los que no.' : ''}`;
   }));
-  app.querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => {
-    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
-    conBoton(b, $('p-msg'), async () => { await rpc('quitar_participante', { p_invitacion: inv, p_codigo: cod, p_id: b.dataset.quitar }); panel(inv, cod); });
-  }));
-  $('sortear')?.addEventListener('click', e => {
-    const b = e.currentTarget;
-    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Sortear ya? Después nadie más podrá unirse'; return; }
-    conBoton(b, $('p-msg'), async () => { await rpc('sortear', { p_invitacion: inv, p_codigo: cod }); panel(inv, cod); });
-  });
-  $('actualizar').addEventListener('click', () => panel(inv, cod));
   $('salir').addEventListener('click', e => {
     const b = e.currentTarget;
     if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = `¿Seguro? Para volver necesitarás tu código ${fmtCodigo(cod)}`; return; }
     memoria.olvidar(inv); location.hash = '#/';
   });
-  setTimeout(() => { if (sobre && !sobre.classList.contains('abierto')) tutorial('sobre'); else tutorial('panel'); }, 900);
+  iniciarVivo(inv, cod);
+  setTimeout(() => { const s = $('sobre'); if (s && !s.classList.contains('abierto')) tutorial('sobre'); else tutorial('panel'); }, 900);
+}
+
+// ===== En vivo: cada 12 s (y al volver a la página) se piden novedades y se cambia solo lo que cambió =====
+// shortcut: consulta periódica en vez de websockets; si los grupos crecen mucho, pasar a Supabase Realtime con un canal por grupo
+const CADA = 12000;
+function detenerVivo() { if (vivo) clearTimeout(vivo.t); vivo = null; }
+function iniciarVivo(inv, cod) { detenerVivo(); vivo = { inv, cod }; vivo.t = setTimeout(refrescar, CADA); }
+async function refrescar() {
+  if (!vivo) return;
+  const yo = vivo;
+  if (!document.hidden) {
+    try { const r = await rpc('entrar', { p_invitacion: yo.inv, p_codigo: yo.cod }); if (vivo === yo) aplicar(yo.inv, yo.cod, r); } catch (e) {}
+  }
+  if (vivo === yo) { clearTimeout(vivo.t); vivo.t = setTimeout(refrescar, CADA); }
+}
+document.addEventListener('visibilitychange', () => { if (vivo && !document.hidden) { clearTimeout(vivo.t); refrescar(); } });
+function aplicar(inv, cod, r) {
+  const antes = estado; estado = r;
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (!igual(antes.participantes, r.participantes) || antes.grupo.sorteado !== r.grupo.sorteado) {
+    $('tarjeta-part').innerHTML = htmlParticipantes(inv, r); conectarParticipantes(inv, cod);
+    $('tarjeta-info').innerHTML = htmlInfo(r);
+  }
+  if (!antes.asignado && r.asignado) {
+    app.insertAdjacentHTML('afterbegin', htmlSobre(inv, r)); conectarSobre(inv);
+    avisoVivo('¡Se hizo el sorteo! Abre tu sobre 🎁');
+    $('tarjeta-sobre').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    setTimeout(() => tutorial('sobre'), 800);
+  } else if (r.asignado && !igual(antes.asignado.deseos, r.asignado.deseos)) {
+    $('regalo').innerHTML = htmlRegalo(inv, r.asignado, r.grupo, new Set(antes.asignado.deseos.map(d => d.texto)));
+    conectarRegalo(inv);
+    avisoVivo(`${r.asignado.nombre} actualizó su lista ✨`);
+  }
+}
+function avisoVivo(texto) {
+  $('aviso-vivo')?.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="aviso-vivo" id="aviso-vivo" role="status"></div>');
+  const a = $('aviso-vivo'); a.textContent = texto;
+  setTimeout(() => a.remove(), 4200);
 }
 function pintarEditor() {
   $('editor').innerHTML = deseos.length ? deseos.map((d, i) => `<div class="item">
@@ -352,7 +427,7 @@ function pintarEditor() {
 }
 
 function ruta() {
-  cerrarTour();
+  cerrarTour(); detenerVivo();
   const m = location.hash.match(/^#\/g\/([a-z0-9]{10})$/i);
   if (m) verGrupo(m[1].toLowerCase()); else inicio();
   scrollTo(0, 0);
