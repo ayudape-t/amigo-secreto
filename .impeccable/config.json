@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-21T04:37:12.194Z",
         "reason": "El punto acompaña la etiqueta \"En vivo\" de una lista que de verdad se actualiza sola cada 12 s."
+      },
+      {
+        "rule": "organic-clip-path",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-21T05:12:20.080Z",
+        "reason": "Falso positivo: es una estrella geométrica de 5 puntas para el confeti, no un contorno orgánico."
       }
     ]
   }
