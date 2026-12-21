@@ -17,14 +17,14 @@ a{color:inherit}
 .marca{position:relative;z-index:1;font:400 clamp(34px,9vw,42px)/1 "Great Vibes",cursive;color:#f3d9a0;text-decoration:none;text-shadow:0 2px 0 #3a0610}
 .ayuda{position:relative;z-index:1;flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:transparent;border:2px solid var(--oro2);color:#f3d9a0;font:700 20px "Playfair Display",serif;box-shadow:none}
 .colgante{position:absolute;top:0;transform-origin:50% 0;pointer-events:none}
-.c1{right:88px;width:30px}.c2{right:128px;width:24px}
+.c1{right:calc(max(5vw,16px) + 66px);width:30px}.c2{right:calc(max(5vw,16px) + 106px);width:24px}
 .nieve{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .copo{position:absolute;top:-12px;color:#fff;opacity:.8;line-height:1}
 
 /* ===== Cuerpo y tarjetas tipo sticker ===== */
-.cuerpo{flex:1;width:100%;max-width:680px;margin:0 auto;padding:22px max(5vw,16px) 40px;display:grid;gap:18px;align-content:start}
+.cuerpo{flex:1;width:100%;max-width:680px;margin:0 auto;padding:40px max(5vw,16px) 40px;display:grid;gap:18px;align-content:start}
 .pie{text-align:center;color:var(--suave);font-size:13px;padding:16px max(5vw,16px) calc(22px + env(safe-area-inset-bottom,0px))}
-.portada{position:relative;overflow:hidden;margin:-22px calc(-1*max(5vw,16px)) 0;padding:18px max(5vw,16px) 34px;
+.portada{--caida:320px;position:relative;overflow:hidden;margin:-40px calc(-1*max(5vw,16px)) 0;padding:44px max(5vw,16px) 34px;
   background:linear-gradient(180deg,#5e0a17,#7a1222);color:#f6e7c8;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,140px);gap:10px;align-items:center}
 .portada h1{color:#fff4df}
 .portada h1 .guion{display:block;color:var(--oro2);font-size:1.25em;line-height:.9}
@@ -70,7 +70,8 @@ button:disabled{opacity:.5;cursor:default;transform:none}
 
 /* Estampilla con el código */
 .estampilla{position:relative;margin:4px auto;width:min(290px,100%);background:var(--viejo);border:9px dotted var(--crema);padding:4px;
-  filter:drop-shadow(0 6px 8px rgba(94,10,23,.25));transform:rotate(-2deg)}
+  filter:drop-shadow(0 6px 8px rgba(94,10,23,.25));transform:rotate(-2deg);overflow:hidden}
+.estampilla::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%);transform:translateX(-110%)}
 .estampilla-in{border:2px solid var(--vino);background:#fbf2e1;padding:12px 10px 14px;text-align:center;display:grid;gap:4px}
 .estampilla-in small{font:700 11px/1.2 "Playfair Display",serif;letter-spacing:.14em;color:var(--vino)}
 .codigo{font:700 clamp(30px,9vw,38px) "Playfair Display",Georgia,serif;letter-spacing:.06em;color:var(--rojo)}
@@ -93,7 +94,7 @@ button:disabled{opacity:.5;cursor:default;transform:none}
 .deseo-card::after{content:"";position:absolute;left:-14px;top:28.5px;width:28px;height:1.5px;background:var(--oro)}
 .deseo-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .deseo-top b{font-family:"Playfair Display",serif;color:var(--vino);font-size:17px;line-height:1.3;overflow-wrap:anywhere;padding-top:8px}
-.corazon{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#fff;color:#d8bfa6;font-size:20px;box-shadow:inset 0 0 0 1.5px var(--linea)}
+.corazon{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#fff;color:#d8bfa6;box-shadow:inset 0 0 0 1.5px var(--linea)}
 .corazon[aria-pressed=true]{background:linear-gradient(180deg,#c8323f,#8e1b2b);color:#fff;box-shadow:0 2px 0 #4d0812}
 .deseo-card.elegido{background:#f9e4df;box-shadow:0 0 0 2px var(--rojo),0 8px 18px -10px rgba(94,10,23,.6)}
 .cinta{position:absolute;top:-10px;right:58px;background:var(--rojo);color:#fff6e3;font-size:12px;font-weight:800;padding:3px 10px;border-radius:6px;box-shadow:0 2px 0 #4d0812}
@@ -152,15 +153,14 @@ button:disabled{opacity:.5;cursor:default;transform:none}
   .tarjeta,.paso{animation:pegar .55s cubic-bezier(.2,.8,.3,1.25) backwards;animation-delay:calc(var(--i,0)*90ms)}
   .estampilla{animation:estampar .6s .2s cubic-bezier(.2,.8,.3,1.3) backwards}
   .burbuja{animation:pop .35s cubic-bezier(.2,.8,.3,1.35)}
-  .sello{animation:latido 2.2s ease-in-out infinite}
-  .sobre.abierto .sello{animation:none}
+  .sobre:not(.abierto){animation:tentar 4.2s ease-in-out 1.2s infinite}
   .en-vivo i{animation:pulso 1.6s ease-in-out infinite}
   .deseo-card.nuevo{animation:resaltar 2.4s ease-out}
   .aviso-vivo{animation:subir .4s cubic-bezier(.2,.8,.3,1.3)}
 }
 @keyframes mecer{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 @keyframes mecer-lazo{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
-@keyframes caer{from{transform:translate3d(0,-20px,0)}to{transform:translate3d(var(--deriva,20px),220px,0)}}
+@keyframes caer{from{transform:translate3d(0,-20px,0)}to{transform:translate3d(var(--deriva,20px),var(--caida,220px),0)}}
 @keyframes pegar{from{opacity:0;transform:scale(.9) rotate(-2.5deg)}to{opacity:1;transform:none}}
 @keyframes estampar{from{opacity:0;transform:scale(1.4) rotate(-10deg)}to{opacity:1;transform:rotate(-2deg)}}
 @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
@@ -175,3 +175,112 @@ button:disabled{opacity:.5;cursor:default;transform:none}
 .fila-pareja{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}
 .fila-pareja button{grid-column:1/-1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ===== Guirnalda de luces bajo la cabecera ===== */
+.luces{position:relative;z-index:6;display:flex;height:34px;margin-bottom:-34px;padding:0 2px;pointer-events:none}
+.tramo{position:relative;flex:1;height:12px;border-bottom:2px solid #1f2e1c;border-radius:0 0 50% 50%/0 0 100% 100%}
+.tramo i{position:absolute;left:50%;top:calc(100% + 4px);width:10px;height:14px;margin-left:-5px;border-radius:50% 50% 50% 50%/42% 42% 58% 58%;transform-origin:50% -5px;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.6) 0 18%,transparent 42%),var(--c);box-shadow:0 2px 10px 2px var(--g)}
+.tramo i::before{content:"";position:absolute;left:2px;top:-5px;width:6px;height:6px;border-radius:1.5px;background:#7c6a44}
+.tramo:nth-child(4n+1) i{--c:#e8424f;--g:rgba(232,66,79,.55)}
+.tramo:nth-child(4n+2) i{--c:#f2c14e;--g:rgba(242,193,78,.6)}
+.tramo:nth-child(4n+3) i{--c:#4fae6a;--g:rgba(79,174,106,.5)}
+.tramo:nth-child(4n) i{--c:#fff1cf;--g:rgba(255,241,207,.6)}
+
+/* ===== Tus grupos: toda la fila entra al grupo ===== */
+.grupos li{padding:4px 0;gap:8px}
+.grupo-link{flex:1;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 10px;margin-left:-10px;border-radius:14px;text-decoration:none;transition:background-color .2s}
+.grupo-link:hover{background:#fff}
+.grupo-link b{flex:1;font:700 18px/1.25 "Playfair Display",Georgia,serif;color:var(--vino);overflow-wrap:anywhere}
+.adorno{flex:none;width:34px;height:34px}
+.adorno svg{display:block;width:100%;height:100%;transform-origin:50% 8%}
+.chip.entrar{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;background:linear-gradient(180deg,#a3192e,#7a0f1f);color:#fff6e3;box-shadow:0 2px 0 #4d0812}
+.chip.entrar svg{width:14px;height:14px;transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.grupo-link:hover .chip.entrar svg,.grupo-link:focus-visible .chip.entrar svg{transform:translateX(3px)}
+.quitar-lista{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:999px;background:transparent;color:var(--suave);box-shadow:inset 0 0 0 1.5px var(--linea)}
+.quitar-lista svg{width:14px;height:14px}
+.quitar-lista.seguro{width:auto;padding:0 12px;color:var(--rojo);box-shadow:inset 0 0 0 1.5px currentColor;font-size:13px}
+.ancho{width:100%;min-height:48px;font-size:15px}
+.corazon svg{width:20px;height:20px}
+
+/* ===== Confeti ===== */
+.chispas{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
+.chispa{position:absolute;width:9px;height:9px;border-radius:50%}
+.chispa.estrella{width:14px;height:14px;border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.chispa.tira{width:5px;height:13px;border-radius:2px}
+
+/* ===== Momento del sorteo ===== */
+.sorteo-capa{--caida:105vh;position:fixed;inset:0;z-index:70;display:grid;grid-template-areas:"centro" "texto";place-content:center;justify-items:center;gap:22px;padding:24px;overflow:hidden;text-align:center;
+  background:radial-gradient(circle at 50% 38%,#9a2233,#5e0a17 55%,#3a0610);color:#f3d9a0;animation:aparecer .3s ease-out}
+.sorteo-capa .nieve{position:absolute;inset:0}
+.mezcla,.sorteo-sello{grid-area:centro}
+.mezcla{position:relative;width:min(340px,88vw);height:230px}
+.etiqueta-nombre{position:absolute;left:50%;top:50%;translate:-50% -50%;transform:translate(var(--x0),var(--y0)) rotate(var(--r0));padding:7px 14px 7px 25px;border-radius:6px 16px 16px 6px;
+  background:var(--viejo);color:var(--vino);font:700 16px/1.2 "Playfair Display",Georgia,serif;white-space:nowrap;box-shadow:0 8px 16px -8px rgba(0,0,0,.6);transition:opacity .3s}
+.etiqueta-nombre::before{content:"";position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#5e0a17;box-shadow:inset 0 0 0 1.5px var(--oro)}
+.listo .etiqueta-nombre{opacity:0}
+.sorteo-sello{align-self:center;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;opacity:0;transform:scale(1.7) rotate(-20deg);
+  background:radial-gradient(circle at 35% 30%,#d34a5c,#8e1b2b 55%,#4d0812);box-shadow:0 12px 26px -8px rgba(0,0,0,.65),inset 0 0 0 7px rgba(255,255,255,.06);
+  transition:opacity .2s,transform .5s cubic-bezier(.2,.8,.3,1.3)}
+.sorteo-sello svg{width:54px;height:54px}
+.listo .sorteo-sello{opacity:1;transform:none}
+.sorteo-txt{grid-area:texto;margin:0;display:grid;gap:6px;font:700 20px/1.3 "Playfair Display",Georgia,serif;color:#fff4df}
+.sorteo-txt .guion{font-size:clamp(48px,14vw,64px);line-height:1;color:var(--oro2)}
+.sorteo-capa.saliendo{opacity:0;transition:opacity .3s}
+
+/* ===== Más animaciones navideñas (solo con movimiento permitido) ===== */
+@media(prefers-reduced-motion:no-preference){
+  .tramo i{animation:titilar 2.6s ease-in-out infinite,balancear 3.2s ease-in-out infinite alternate;animation-delay:calc(var(--k,0)*-.37s),calc(var(--k,0)*-.5s)}
+  .marca{animation:escribir 1.5s .15s cubic-bezier(.65,0,.35,1) backwards}
+  .portada h1 .guion{animation:escribir 1.3s .35s cubic-bezier(.65,0,.35,1) backwards}
+  .sobre.abierto .carta .nombre{animation:escribir 1.2s 1s cubic-bezier(.65,0,.35,1) backwards}
+  .estampilla::after{animation:lustre 1.2s .95s cubic-bezier(.16,1,.3,1) forwards}
+  .deseo-card{transform-origin:17px 29px}
+  .regalo:not(.ya) .deseo-card{animation:colgar 1.1s cubic-bezier(.3,.7,.4,1) backwards;animation-delay:calc(1s + var(--k,0)*110ms)}
+  .cinta{animation:caer-cinta .45s cubic-bezier(.2,.8,.3,1.3) backwards}
+  .corazon[aria-pressed=true] svg{animation:latir .5s cubic-bezier(.2,.8,.3,1.4)}
+  .chip.salta{animation:saltar .5s cubic-bezier(.2,.8,.3,1.4)}
+  .entra{animation:entrar .5s cubic-bezier(.16,1,.3,1) backwards}
+  .lista li.entra{animation:entrar-fila 1.6s cubic-bezier(.16,1,.3,1) backwards}
+  .grupos li{animation:entrar .5s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(150ms + var(--k,0)*60ms)}
+  .grupos li.sale{animation:salir .32s cubic-bezier(.4,0,1,1) forwards}
+  .adios>*{animation:adios .45s cubic-bezier(.4,0,1,1) forwards;animation-delay:calc(var(--i,0)*45ms)}
+  .etiqueta-nombre{animation:barajar 2.2s cubic-bezier(.65,0,.35,1) forwards;animation-delay:calc(var(--k,0)*35ms)}
+  .sorteo-capa:not(.listo) .sorteo-txt{animation:respirar 1.1s ease-in-out infinite alternate}
+  .listo .sorteo-txt .guion{animation:escribir 1s cubic-bezier(.65,0,.35,1) backwards}
+  #sortear{position:relative;overflow:hidden}
+  #sortear:not(:disabled)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,236,190,.42) 50%,transparent 70%);animation:barrido 3.4s 1s cubic-bezier(.45,0,.2,1) infinite}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  :is(button,.boton):not(.sec,.peligro,.corazon,.ayuda,.quitar-lista,#sortear){position:relative;overflow:hidden}
+  :is(button,.boton):not(.sec,.peligro,.corazon,.ayuda,.quitar-lista,#sortear)::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 30%,rgba(255,236,190,.35) 50%,transparent 70%);transform:translateX(-110%);transition:transform .7s cubic-bezier(.16,1,.3,1)}
+  :is(button,.boton):not(.sec,.peligro,.corazon,.ayuda,.quitar-lista,#sortear):hover::after{transform:translateX(110%)}
+  .grupo-link:hover .adorno svg{animation:mecer-icono .8s ease-in-out}
+  .paso:hover svg{transform-origin:50% 10%;animation:mecer-icono .8s ease-in-out}
+}
+@media(prefers-reduced-motion:reduce){
+  .entra,.grupos li,.cinta,.regalo:not(.ya) .deseo-card{animation:aparecer .3s ease-out backwards}
+  .adios>*{opacity:0;transition:opacity .15s}
+}
+.dormido,.dormido *{animation-play-state:paused!important}
+@keyframes titilar{0%,100%{opacity:1}50%{opacity:.35;box-shadow:0 1px 3px 0 var(--g)}}
+@keyframes balancear{from{rotate:-7deg}to{rotate:7deg}}
+@keyframes escribir{from{clip-path:inset(-30% 100% -30% -5%)}to{clip-path:inset(-30% -5% -30% -5%)}}
+@keyframes lustre{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@keyframes barrido{0%{transform:translateX(-110%)}45%,100%{transform:translateX(110%)}}
+@keyframes tentar{0%,78%,100%{transform:none}82%{transform:rotate(-3deg) scale(1.03)}86%{transform:rotate(3deg) scale(1.03)}90%{transform:rotate(-2deg)}94%{transform:rotate(1deg)}}
+@keyframes colgar{0%{opacity:0;transform:translateY(-12px) rotate(-14deg)}35%{opacity:1;transform:rotate(7deg)}60%{transform:rotate(-3.5deg)}80%{transform:rotate(1.5deg)}100%{transform:none}}
+@keyframes caer-cinta{from{opacity:0;transform:translateY(-12px) rotate(-10deg)}}
+@keyframes latir{0%{transform:scale(.5)}55%{transform:scale(1.3)}100%{transform:none}}
+@keyframes saltar{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes entrar{from{opacity:0;transform:translateY(10px)}}
+@keyframes entrar-fila{0%{opacity:0;transform:translateX(-12px);background:#fbe9c0}25%{opacity:1;transform:none}60%{background:#fbe9c0}100%{background:transparent}}
+@keyframes salir{to{opacity:0;transform:translateX(24px)}}
+@keyframes adios{to{opacity:0;transform:translateY(46px) rotate(3deg)}}
+@keyframes barajar{0%{opacity:0;transform:translate(var(--x0),var(--y0)) rotate(var(--r0))}10%{opacity:1}
+  35%{transform:translate(var(--x1),var(--y1)) rotate(var(--r1))}65%{transform:translate(var(--x2),var(--y2)) rotate(var(--r0))}
+  88%{opacity:1;transform:translate(0,0) rotate(0) scale(.6)}100%{opacity:0;transform:translate(0,0) scale(.2)}}
+@keyframes respirar{from{opacity:.55}to{opacity:1}}
+@keyframes aparecer{from{opacity:0}}
+@keyframes mecer-icono{0%,100%{transform:none}25%{transform:rotate(-9deg)}55%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}}
