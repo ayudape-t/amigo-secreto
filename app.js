@@ -312,7 +312,7 @@ function htmlParejas(r) {
       <button type="button" class="peligro" data-sinpareja="${esc(a)},${esc(b)}" aria-label="Quitar la pareja ${nombre(a)} y ${nombre(b)}">Quitar</button></li>`).join('')}</ul>` : ''}
     <div class="fila-pareja"><select id="x-a" aria-label="Primera persona de la pareja">${ops}</select><span aria-hidden="true">y</span>
       <select id="x-b" aria-label="Segunda persona de la pareja">${ops}</select>
-      <button type="button" id="x-agregar">Agregar</button></div></div>`;
+      <button type="button" class="sec" id="x-agregar">Agregar pareja</button></div></div>`;
 }
 async function repintarParticipantes(inv, cod) {
   estado = await rpc('entrar', { p_invitacion: inv, p_codigo: cod });
