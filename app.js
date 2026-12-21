@@ -15,7 +15,9 @@ const ERRORES = {
   sin_permiso: 'Solo quien organiza puede hacer eso.',
   ya_sorteado: 'El sorteo ya se hizo.',
   pocos: 'Se necesitan al menos 3 personas para sortear.',
-  no_puedes: 'No puedes quitarte a ti.'
+  no_puedes: 'No puedes quitarte a ti.',
+  misma_persona: 'Elige dos personas distintas.',
+  imposible: 'Con esas parejas no se puede sortear. Quita alguna e intenta de nuevo.'
 };
 async function rpc(fn, args) {
   let r;
@@ -47,7 +49,7 @@ const soles = n => 'S/ ' + Number(n).toLocaleString('es-PE', { maximumFractionDi
 const fmtFecha = f => new Date(f + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 const enlace = inv => location.origin + location.pathname + '#/g/' + inv;
 const waLink = (inv, g) => 'https://wa.me/?text=' + encodeURIComponent(`¡Te invito a nuestro amigo secreto «${g.nombre}»! 🎁 Entra, escribe tu lista de deseos y espera el sorteo: ${enlace(inv)}`);
-const datos = g => `<div class="datos">${g.fecha ? `<span class="chip">${esc(fmtFecha(g.fecha))}</span>` : ''}<span class="chip">${g.precio_max ? 'Máximo ' + esc(soles(g.precio_max)) : 'Sin precio máximo'}</span></div>`;
+const datos = g => `<div class="datos">${g.fecha ? `<span class="chip">${esc(fmtFecha(g.fecha))}</span>` : ''}<span class="chip">${g.precio_min ? 'Mínimo ' + esc(soles(g.precio_min)) : 'Sin precio mínimo'}</span></div>`;
 
 // ===== Dibujos (propios, estilo Navidad vintage) =====
 const LAZO = `<svg class="lazo" viewBox="0 0 140 120" aria-hidden="true"><defs><linearGradient id="terciopelo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8323f"/><stop offset=".55" stop-color="#8e1b2b"/><stop offset="1" stop-color="#4d0812"/></linearGradient></defs>
@@ -78,7 +80,7 @@ nieve(document.querySelector('.cabecera .nieve'), 14);
 // ===== Burbujitas del tutorial =====
 const TOURS = {
   inicio: [['c-nombre', '¡Hola! Empieza aquí: escribe el nombre del grupo y, abajo, el tuyo.'],
-           ['c-precio', 'Si quieren, pongan un precio máximo para los regalos. Es opcional.'],
+           ['c-precio', 'Si quieren, pongan un precio mínimo para los regalos. Es opcional.'],
            ['crear', 'Toca aquí y listo: te damos tu código y el enlace para invitar a los demás.']],
   panel: [['estampilla', 'Este es tu código secreto. Anótalo o tómale captura: con él entras desde otro celular.'],
           ['agregar', 'Escribe tu lista de deseos, con precio y link si quieres. Así quien te toque sabe qué regalarte.'],
@@ -141,7 +143,7 @@ async function conBoton(boton, msg, tarea) {   // desactiva el botón mientras t
 }
 const comoFunciona = `<section class="tarjeta" id="como" style="--i:2">${ACEBO}<h2>¿Cómo funciona?</h2>
   <div class="pasos">
-    ${[['lazo', 'Crea el grupo', 'Ponle nombre, fecha y, si quieren, un precio máximo.'],
+    ${[['lazo', 'Crea el grupo', 'Ponle nombre, fecha y, si quieren, un precio mínimo.'],
        ['sobre', 'Invita por WhatsApp', 'Cada uno entra con el enlace y recibe su código secreto.'],
        ['etiqueta', 'Escribe tu lista', 'Ideas con precio y link, para que acierten con tu regalo.'],
        ['esfera', 'Sorteo secreto', 'Cada uno abre su sobre y ve solo a quién le regala.']]
@@ -164,7 +166,7 @@ function inicio() {
     <label>Tu nombre<input id="c-yo" maxlength="40" placeholder="Así te verán los demás" required autocomplete="given-name"></label>
     <div class="fila2">
       <label>Fecha del intercambio<input id="c-fecha" type="date"></label>
-      <label>Precio máximo (S/)<input id="c-precio" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="Opcional"></label>
+      <label>Precio mínimo (S/)<input id="c-precio" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="Opcional"></label>
     </div>
     <p class="msg" id="c-msg" role="alert"></p>
     <button type="submit" id="crear">Crear grupo</button>
@@ -176,7 +178,7 @@ function inicio() {
     const nombre = $('c-nombre').value.trim(), yo = $('c-yo').value.trim(), precio = $('c-precio').value;
     if (!nombre || !yo) { $('c-msg').textContent = 'Escribe el nombre del grupo y tu nombre.'; return; }
     conBoton($('crear'), $('c-msg'), async () => {
-      const r = await rpc('crear_grupo', { p_nombre: nombre, p_mi_nombre: yo, p_fecha: $('c-fecha').value || null, p_precio_max: precio ? Number(precio) : null });
+      const r = await rpc('crear_grupo', { p_nombre: nombre, p_mi_nombre: yo, p_fecha: $('c-fecha').value || null, p_precio_min: precio ? Number(precio) : null });
       memoria.guardar(r.invitacion, r.codigo); memoria.recordar(r.invitacion, nombre);
       nuevoCodigo = r.codigo;
       location.hash = '#/g/' + r.invitacion;
@@ -244,8 +246,8 @@ const claveElegido = inv => 'as-elegido-' + inv;
 function htmlRegalo(inv, a, g, antes) {
   const elegido = leer(claveElegido(inv)), n = a.deseos.length;
   const tarjetas = a.deseos.map(d => {
-    const pasa = g.precio_max && d.precio != null && Number(d.precio) > Number(g.precio_max);
-    const presupuesto = g.precio_max && d.precio != null ? `<span class="chip ${pasa ? 'pasa' : 'si'}">${pasa ? 'Pasa el máximo' : 'Dentro del presupuesto'}</span>` : '';
+    const bajo = g.precio_min && d.precio != null && Number(d.precio) < Number(g.precio_min);
+    const presupuesto = g.precio_min && d.precio != null ? `<span class="chip ${bajo ? 'pasa' : 'si'}">${bajo ? 'Menos del mínimo' : 'Cumple el mínimo'}</span>` : '';
     const mio = elegido === d.texto, nuevo = antes && !antes.has(d.texto);
     return `<article class="deseo-card${mio ? ' elegido' : ''}${nuevo ? ' nuevo' : ''}">
       ${mio ? '<span class="cinta">Mi elección</span>' : ''}
@@ -255,7 +257,7 @@ function htmlRegalo(inv, a, g, antes) {
     </article>`;
   }).join('');
   return `<div class="regalo-cab"><h3>La lista de <span class="guion">${esc(a.nombre)}</span></h3><span class="en-vivo"><i></i>En vivo</span></div>
-    <p class="nota">${n ? `${n} ${n === 1 ? 'idea' : 'ideas'}` : 'Sin ideas todavía'}${g.precio_max ? ` · Máximo ${esc(soles(g.precio_max))}` : ''}${g.fecha ? ` · ${esc(fmtFecha(g.fecha))}` : ''}</p>
+    <p class="nota">${n ? `${n} ${n === 1 ? 'idea' : 'ideas'}` : 'Sin ideas todavía'}${g.precio_min ? ` · Mínimo ${esc(soles(g.precio_min))}` : ''}${g.fecha ? ` · ${esc(fmtFecha(g.fecha))}` : ''}</p>
     ${n ? `<div class="deseos-otro">${tarjetas}</div><p class="nota">Lo que marcas con ♥ solo lo ves tú, en este celular.</p>`
         : `<div class="vacio-vivo">${ICONOS.etiqueta}<p><b>${esc(a.nombre)} todavía no escribe su lista.</b><br>Apenas la escriba, aparecerá aquí sola. No hace falta recargar.</p></div>`}`;
 }
@@ -297,10 +299,37 @@ function htmlParticipantes(inv, r) {
       <span class="datos"><span class="chip ${p.tiene_lista ? 'si' : ''}" ${p.id === yo.id ? 'id="mi-chip"' : ''}>${p.tiene_lista ? '✓ Con lista' : 'Sin lista'}</span>${yo.es_org && !g.sorteado && p.id !== yo.id ? `<button type="button" class="peligro" data-quitar="${esc(p.id)}">Quitar</button>` : ''}</span></li>`).join('')}</ul>
     ${g.sorteado ? '' : `<a class="boton wa" id="invitar" target="_blank" rel="noopener" href="${esc(waLink(inv, g))}">Invitar por WhatsApp</a>
       <p class="nota">O comparte este enlace: <b>${esc(enlace(inv))}</b></p>`}
+    ${yo.es_org && !g.sorteado && n >= 2 ? htmlParejas(r) : ''}
     ${yo.es_org && !g.sorteado ? `<button type="button" id="sortear" ${n < 3 ? 'disabled' : ''}>Sortear (${n} ${n === 1 ? 'persona' : 'personas'})</button>${n < 3 ? '<p class="nota">Se necesitan al menos 3 personas.</p>' : ''}` : ''}
     <p class="msg" id="p-msg" role="alert"></p>`;
 }
+function htmlParejas(r) {
+  const nombre = id => esc(r.participantes.find(p => p.id === id)?.nombre || '?');
+  const ops = r.participantes.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('');
+  return `<div class="parejas"><h3>Parejas que no se pueden tocar</h3>
+    <p class="nota">Por ejemplo, novios o hermanos: el sorteo hará que no se regalen entre ellos.</p>
+    ${r.exclusiones.length ? `<ul class="lista">${r.exclusiones.map(([a, b]) => `<li><span>${nombre(a)} <span aria-hidden="true">↔</span><span class="sr"> y </span> ${nombre(b)}</span>
+      <button type="button" class="peligro" data-sinpareja="${esc(a)},${esc(b)}" aria-label="Quitar la pareja ${nombre(a)} y ${nombre(b)}">Quitar</button></li>`).join('')}</ul>` : ''}
+    <div class="fila-pareja"><select id="x-a" aria-label="Primera persona de la pareja">${ops}</select><span aria-hidden="true">y</span>
+      <select id="x-b" aria-label="Segunda persona de la pareja">${ops}</select>
+      <button type="button" id="x-agregar">Agregar</button></div></div>`;
+}
+async function repintarParticipantes(inv, cod) {
+  estado = await rpc('entrar', { p_invitacion: inv, p_codigo: cod });
+  $('tarjeta-part').innerHTML = htmlParticipantes(inv, estado); conectarParticipantes(inv, cod);
+}
 function conectarParticipantes(inv, cod) {
+  const xb = $('x-b');
+  if (xb && xb.options.length > 1) xb.selectedIndex = 1;
+  $('x-agregar')?.addEventListener('click', e => conBoton(e.currentTarget, $('p-msg'), async () => {
+    await rpc('agregar_exclusion', { p_invitacion: inv, p_codigo: cod, p_a: $('x-a').value, p_b: $('x-b').value });
+    await repintarParticipantes(inv, cod);
+  }));
+  $('tarjeta-part').querySelectorAll('[data-sinpareja]').forEach(b => b.addEventListener('click', () => conBoton(b, $('p-msg'), async () => {
+    const [a, c] = b.dataset.sinpareja.split(',');
+    await rpc('quitar_exclusion', { p_invitacion: inv, p_codigo: cod, p_a: a, p_b: c });
+    await repintarParticipantes(inv, cod);
+  })));
   $('tarjeta-part').querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => {
     if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
     conBoton(b, $('p-msg'), async () => { await rpc('quitar_participante', { p_invitacion: inv, p_codigo: cod, p_id: b.dataset.quitar }); panel(inv, cod); });
@@ -328,7 +357,7 @@ async function panel(inv, cod) {
   const tarjetaCodigo = i => `<section class="tarjeta" style="--i:${i}"><h3>${destacado ? '¡Listo! Este es tu código' : 'Tu código secreto'}</h3>
     <div class="estampilla" id="estampilla"><div class="estampilla-in"><small>AMIGO SECRETO · CORREO DE NAVIDAD</small>
       <div class="codigo">${esc(fmtCodigo(cod))}</div><small>${esc(yo.nombre.toUpperCase())}</small></div>
-      <span class="valor">${g.precio_max ? esc(soles(g.precio_max)) : '✶'}</span></div>
+      <span class="valor">${g.precio_min ? esc(soles(g.precio_min)) : '✶'}</span></div>
     <p class="nota">Anótalo o tómale captura: con él entras desde otro celular. Este celular ya lo recuerda.</p></section>`;
   app.innerHTML = `
   ${r.asignado ? htmlSobre(inv, r) : ''}
@@ -336,7 +365,7 @@ async function panel(inv, cod) {
   <section class="tarjeta" id="tarjeta-info" style="--i:2">${htmlInfo(r)}</section>
   <section class="tarjeta" style="--i:3">
     <h3>Mi lista de deseos</h3>
-    <p class="nota">Hasta 10 ideas, para que quien te toque sepa qué regalarte${g.precio_max ? ` (máximo ${esc(soles(g.precio_max))})` : ''}.</p>
+    <p class="nota">Hasta 10 ideas, para que quien te toque sepa qué regalarte${g.precio_min ? ` (mínimo ${esc(soles(g.precio_min))})` : ''}.</p>
     <div class="editor" id="editor"></div>
     <div class="acciones"><button type="button" class="sec" id="agregar">+ Agregar deseo</button><button type="button" id="guardar">Guardar mi lista</button></div>
     <p class="msg" id="d-msg" role="status"></p>
@@ -396,7 +425,7 @@ document.addEventListener('visibilitychange', () => { if (vivo && !document.hidd
 function aplicar(inv, cod, r) {
   const antes = estado; estado = r;
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  if (!igual(antes.participantes, r.participantes) || antes.grupo.sorteado !== r.grupo.sorteado) {
+  if (!igual(antes.participantes, r.participantes) || !igual(antes.exclusiones, r.exclusiones) || antes.grupo.sorteado !== r.grupo.sorteado) {
     $('tarjeta-part').innerHTML = htmlParticipantes(inv, r); conectarParticipantes(inv, cod);
     $('tarjeta-info').innerHTML = htmlInfo(r);
   }

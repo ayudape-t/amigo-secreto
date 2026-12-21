@@ -48,8 +48,8 @@ a{color:inherit}
 
 /* Formularios y botones */
 label{display:grid;gap:6px;font-weight:800;font-size:15px}
-input{font:inherit;font-size:16px;color:var(--tinta);background:#fff;border:1.5px solid var(--linea);border-radius:12px;padding:11px 12px;width:100%;min-height:46px}
-input:focus-visible,button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:3px solid var(--oro2);outline-offset:2px}
+input,select{font:inherit;font-size:16px;color:var(--tinta);background:#fff;border:1.5px solid var(--linea);border-radius:12px;padding:11px 12px;width:100%;min-height:46px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:3px solid var(--oro2);outline-offset:2px}
 .fila2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 button,.boton{font:inherit;font-weight:800;border:0;border-radius:14px;min-height:48px;padding:12px 18px;cursor:pointer;text-decoration:none;
   display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;color:#fff6e3;
@@ -168,3 +168,10 @@ button:disabled{opacity:.5;cursor:default;transform:none}
 @keyframes pulso{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
 @keyframes resaltar{0%{transform:scale(.96);box-shadow:0 0 0 4px var(--oro2)}60%{box-shadow:0 0 0 4px var(--oro2)}100%{transform:none}}
 @keyframes subir{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* Parejas que no se pueden tocar */
+.parejas{margin:18px 0 6px;padding-top:14px;border-top:1px dashed var(--linea)}
+.parejas h3{margin:0 0 4px}
+.fila-pareja{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}
+.fila-pareja button{grid-column:1/-1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
