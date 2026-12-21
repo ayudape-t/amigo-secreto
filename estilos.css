@@ -249,7 +249,7 @@ button:disabled{opacity:.5;cursor:default;transform:none}
   .sorteo-capa:not(.listo) .sorteo-txt{animation:respirar 1.1s ease-in-out infinite alternate}
   .listo .sorteo-txt .guion{animation:escribir 1s cubic-bezier(.65,0,.35,1) backwards}
   #sortear{position:relative;overflow:hidden}
-  #sortear:not(:disabled)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,236,190,.42) 50%,transparent 70%);animation:barrido 3.4s 1s cubic-bezier(.45,0,.2,1) infinite}
+  #sortear:not(:disabled)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,236,190,.42) 50%,transparent 70%);animation:barrido 3.4s 1s cubic-bezier(.45,0,.2,1) 3}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   :is(button,.boton):not(.sec,.peligro,.corazon,.ayuda,.quitar-lista,#sortear){position:relative;overflow:hidden}
