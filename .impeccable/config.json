@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-21T04:03:24.880Z",
+        "reason": "Intencional: el usuario pidió el estilo de sus referencias de Navidad vintage (papel crema con terciopelo vino y dorado)."
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-21T04:37:12.194Z",
+        "reason": "El punto acompaña la etiqueta \"En vivo\" de una lista que de verdad se actualiza sola cada 12 s."
+      }
+    ]
+  }
+}
