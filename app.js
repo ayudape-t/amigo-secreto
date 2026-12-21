@@ -27,16 +27,18 @@ async function rpc(fn, args) {
   return d;
 }
 
-// Este celular recuerda el código de cada grupo y la lista de grupos (comodidad: si falla, se vuelve a entrar con el código)
+// Este celular recuerda códigos, grupos y qué tutoriales ya vio (comodidad: si falla, todo sigue funcionando)
+const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const escribir = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
 const memoria = {
-  codigo: inv => { try { return localStorage.getItem('as-' + inv) || ''; } catch (e) { return ''; } },
-  guardar: (inv, c) => { try { localStorage.setItem('as-' + inv, c); } catch (e) {} },
-  olvidar: inv => { try { localStorage.removeItem('as-' + inv); } catch (e) {} },
-  grupos: () => { try { return JSON.parse(localStorage.getItem('as-grupos')) || []; } catch (e) { return []; } },
+  codigo: inv => leer('as-' + inv) || '',
+  guardar: (inv, c) => escribir('as-' + inv, c),
+  olvidar: inv => escribir('as-' + inv, null),
+  grupos: () => { try { return JSON.parse(leer('as-grupos')) || []; } catch (e) { return []; } },
   recordar(inv, nombre) {
     const g = memoria.grupos().filter(x => x.inv !== inv);
     g.unshift({ inv, nombre });
-    try { localStorage.setItem('as-grupos', JSON.stringify(g.slice(0, 10))); } catch (e) {}
+    escribir('as-grupos', JSON.stringify(g.slice(0, 10)));
   }
 };
 
@@ -45,19 +47,92 @@ const soles = n => 'S/ ' + Number(n).toLocaleString('es-PE', { maximumFractionDi
 const fmtFecha = f => new Date(f + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 const enlace = inv => location.origin + location.pathname + '#/g/' + inv;
 const waLink = (inv, g) => 'https://wa.me/?text=' + encodeURIComponent(`¡Te invito a nuestro amigo secreto «${g.nombre}»! 🎁 Entra, escribe tu lista de deseos y espera el sorteo: ${enlace(inv)}`);
-const datos = g => `<div class="datos">${g.fecha ? `<span class="chip">📅 ${esc(fmtFecha(g.fecha))}</span>` : ''}<span class="chip">${g.precio_max ? '💰 Máximo ' + esc(soles(g.precio_max)) : 'Sin precio máximo'}</span></div>`;
-const listaDeseos = (arr, vacio) => arr.length ? arr.map(d => `<div class="deseo"><b>${esc(d.texto)}</b>${d.precio != null ? `<small>Aprox. ${esc(soles(d.precio))}</small>` : ''}${/^https:\/\//.test(d.link || '') ? `<a href="${esc(d.link)}" target="_blank" rel="noopener nofollow">Ver link</a>` : ''}</div>`).join('') : `<p class="nota">${esc(vacio)}</p>`;
-const REGALO = `<svg viewBox="0 0 140 140" role="img" aria-label="Caja de regalo">
-  <ellipse cx="70" cy="128" rx="50" ry="7" fill="#000" opacity=".18"/>
-  <rect x="22" y="58" width="96" height="66" rx="8" fill="#fff"/><rect x="22" y="58" width="96" height="16" fill="#f4dfe2"/>
-  <rect x="14" y="42" width="112" height="24" rx="6" fill="#ffe08a"/><rect x="14" y="58" width="112" height="8" fill="#f2b705" opacity=".6"/>
-  <rect x="61" y="42" width="18" height="82" fill="#0b6e4f"/>
-  <path d="M70 42c-8-20-36-24-34-8 2 12 24 10 34 8zM70 42c8-20 36-24 34-8-2 12-24 10-34 8z" fill="#0b6e4f"/>
-  <circle cx="70" cy="40" r="7" fill="#085a40"/>
-  <circle cx="34" cy="22" r="3" fill="#ffe08a"/><circle cx="114" cy="16" r="2.5" fill="#fff"/><circle cx="122" cy="36" r="2" fill="#ffe08a"/>
-</svg>`;
-let nuevoCodigo = '';   // el código recién creado se muestra arriba, destacado, la primera vez
+const datos = g => `<div class="datos">${g.fecha ? `<span class="chip">${esc(fmtFecha(g.fecha))}</span>` : ''}<span class="chip">${g.precio_max ? 'Máximo ' + esc(soles(g.precio_max)) : 'Sin precio máximo'}</span></div>`;
+const etiquetas = (arr, vacio) => arr.length ? `<div class="etiquetas">${arr.map(d => `<div class="etiqueta"><b>${esc(d.texto)}</b>${d.precio != null ? `<small>Aprox. ${esc(soles(d.precio))}</small>` : ''}${/^https:\/\//.test(d.link || '') ? `<a href="${esc(d.link)}" target="_blank" rel="noopener nofollow">Ver link</a>` : ''}</div>`).join('')}</div>` : `<p class="nota">${esc(vacio)}</p>`;
 
+// ===== Dibujos (propios, estilo Navidad vintage) =====
+const LAZO = `<svg class="lazo" viewBox="0 0 140 120" aria-hidden="true"><defs><linearGradient id="terciopelo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8323f"/><stop offset=".55" stop-color="#8e1b2b"/><stop offset="1" stop-color="#4d0812"/></linearGradient></defs>
+  <path d="M70 46C48 10 8 6 10 34c2 24 36 24 60 12z" fill="url(#terciopelo)"/><path d="M70 46c22-36 62-40 60-12-2 24-36 24-60 12z" fill="url(#terciopelo)"/>
+  <path d="M26 26c12-6 28 2 38 14M114 26c-12-6-28 2-38 14" stroke="#e86a78" stroke-width="2.5" fill="none" opacity=".45"/>
+  <path d="M64 52C56 72 44 94 34 112l14-3 7 9c8-20 13-40 15-62z" fill="#7a0f1f"/><path d="M76 52c8 20 20 42 30 60l-14-3-7 9c-8-20-13-40-15-62z" fill="#6e0d1c"/>
+  <ellipse cx="70" cy="48" rx="11" ry="10" fill="#8e1b2b"/><ellipse cx="67" cy="45" rx="4" ry="3" fill="#e86a78" opacity=".45"/>
+  <path d="M96 74c6-10 18-12 26-6-8 2-14 8-16 16-4-2-8-6-10-10z" fill="#2f4a32"/><path d="M98 86c10-4 20 0 24 8-8-1-15 2-20 8-2-4-4-10-4-16z" fill="#3c5c3f"/>
+  <circle cx="98" cy="82" r="5" fill="#b3122e"/><circle cx="106" cy="86" r="4.5" fill="#c8323f"/><circle cx="101" cy="91" r="4" fill="#a3192e"/></svg>`;
+const ACEBO = `<svg class="acebo" viewBox="0 0 60 44" aria-hidden="true"><path d="M30 24C20 6 4 6 2 16c8 0 10 6 8 12 8-6 14-4 20-4z" fill="#2f4a32"/><path d="M30 24c10-18 26-18 28-8-8 0-10 6-8 12-8-6-14-4-20-4z" fill="#3c5c3f"/><circle cx="26" cy="26" r="5" fill="#b3122e"/><circle cx="34" cy="27" r="5" fill="#c8323f"/><circle cx="30" cy="33" r="4.5" fill="#a3192e"/></svg>`;
+const ESTRELLA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.9L22 9.3l-5.8 4.6 2 7.1L12 17l-6.2 4 2-7.1L2 9.3l7.4-.4z" fill="#f3c9ce" opacity=".9"/></svg>`;
+const ICONOS = {
+  lazo: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 20C16 6 2 6 4 16c1 8 12 8 20 4zM24 20c8-14 22-14 20-4-1 8-12 8-20 4z" fill="#8e1b2b"/><path d="M22 22l-8 22 5-2 3 4 4-24zM26 22l8 22-5-2-3 4-4-24z" fill="#6e0d1c"/><circle cx="24" cy="21" r="4.5" fill="#a3192e"/></svg>`,
+  sobre: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="12" width="40" height="28" rx="3" fill="#a3192e"/><path d="M4 14l20 15 20-15" fill="none" stroke="#6e0d1c" stroke-width="2.5"/><circle cx="24" cy="29" r="6" fill="#d9b25f"/></svg>`,
+  etiqueta: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 8h22l6 6v28H14l-6-6V14z" fill="#f1e1c3" stroke="#b8893a" stroke-width="2"/><circle cx="20" cy="16" r="3" fill="#fffaf0" stroke="#b8893a" stroke-width="1.5"/><path d="M18 26h16M18 32h12" stroke="#8e1b2b" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  esfera: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="19" y="4" width="10" height="6" rx="1.5" fill="#d9b25f"/><circle cx="24" cy="28" r="16" fill="#8e1b2b"/><path d="M24 16v24M14 22l20 12M34 22 14 34" stroke="#f3d9a0" stroke-width="1.6"/></svg>`
+};
+
+// ===== Nieve =====
+function nieve(caja, n) {
+  caja.innerHTML = Array.from({ length: n }, () => {
+    const t = 8 + Math.random() * 10;
+    return `<span class="copo" style="left:${Math.random() * 100}%;font-size:${7 + Math.random() * 9}px;animation-duration:${t}s;animation-delay:${-Math.random() * t}s;--deriva:${-20 + Math.random() * 40}px">${Math.random() < .7 ? '❄' : '✦'}</span>`;
+  }).join('');
+}
+nieve(document.querySelector('.cabecera .nieve'), 14);
+
+// ===== Burbujitas del tutorial =====
+const TOURS = {
+  inicio: [['c-nombre', '¡Hola! Empieza aquí: escribe el nombre del grupo y, abajo, el tuyo.'],
+           ['c-precio', 'Si quieren, pongan un precio máximo para los regalos. Es opcional.'],
+           ['crear', 'Toca aquí y listo: te damos tu código y el enlace para invitar a los demás.']],
+  panel: [['estampilla', 'Este es tu código secreto. Anótalo o tómale captura: con él entras desde otro celular.'],
+          ['agregar', 'Escribe tu lista de deseos, con precio y link si quieres. Así quien te toque sabe qué regalarte.'],
+          ['invitar', 'Invita a los demás por WhatsApp con este botón.'],
+          ['sortear', 'Cuando estén todos, toca Sortear. Nadie verá el sorteo completo, ni siquiera tú.']],
+  sobre: [['sobre', '¡Ya se hizo el sorteo! Toca el sobre para descubrir a quién le regalas.']]
+};
+let tour = null;
+function tutorial(clave, forzar) {
+  if (!forzar && leer('as-tour-' + clave)) return;
+  const pasos = TOURS[clave].filter(([id]) => $(id));
+  if (!pasos.length) return;
+  escribir('as-tour-' + clave, '1');
+  cerrarTour();
+  tour = { pasos, i: 0 };
+  document.body.insertAdjacentHTML('beforeend', `<div class="tour-fondo" id="tour-fondo"></div><div class="tour-aro" id="tour-aro"></div>
+    <div class="burbuja" id="burbuja" role="dialog" aria-modal="true" aria-labelledby="tour-txt"><h4>¡Mira!</h4><p id="tour-txt"></p>
+    <div class="tour-pie"><span class="puntos" id="tour-puntos"></span><span class="tour-botones"><button type="button" class="sec chico" id="tour-saltar">Saltar</button><button type="button" class="chico" id="tour-sig">Siguiente</button></span></div></div>`);
+  $('tour-saltar').addEventListener('click', cerrarTour);
+  $('tour-sig').addEventListener('click', siguientePaso);
+  $('tour-fondo').addEventListener('click', siguientePaso);
+  mostrarPaso();
+  $('tour-sig').focus();
+}
+function mostrarPaso() {
+  const [id, txt] = tour.pasos[tour.i], t = $(id);
+  if (!t) return siguientePaso();
+  t.scrollIntoView({ block: 'center' });
+  const r = t.getBoundingClientRect(), aro = $('tour-aro'), b = $('burbuja');
+  Object.assign(aro.style, { left: r.left + scrollX - 6 + 'px', top: r.top + scrollY - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+  $('tour-txt').textContent = txt;
+  $('tour-puntos').innerHTML = tour.pasos.map((_, k) => `<span class="${k === tour.i ? 'on' : ''}"></span>`).join('');
+  $('tour-sig').textContent = tour.i === tour.pasos.length - 1 ? '¡Entendido!' : 'Siguiente';
+  b.classList.remove('arriba', 'abajo');
+  b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';   // vuelve a reproducir el "pop"
+  const w = b.offsetWidth, h = b.offsetHeight, abajo = innerHeight - r.bottom > h + 30 || r.top < h + 30;
+  const left = Math.min(Math.max(16, r.left + r.width / 2 - w / 2), innerWidth - w - 16);
+  b.style.left = left + scrollX + 'px';
+  b.style.top = (abajo ? r.bottom + scrollY + 18 : r.top + scrollY - h - 18) + 'px';
+  b.classList.add(abajo ? 'abajo' : 'arriba');
+  b.style.setProperty('--flecha', Math.min(Math.max(18, r.left + r.width / 2 - left - 12), w - 40) + 'px');
+}
+function siguientePaso() { if (!tour) return; tour.i++; tour.i < tour.pasos.length ? mostrarPaso() : cerrarTour(); }
+function cerrarTour() { ['tour-fondo', 'tour-aro', 'burbuja'].forEach(id => $(id)?.remove()); tour = null; }
+addEventListener('resize', () => tour && mostrarPaso());
+addEventListener('keydown', e => { if (tour && e.key === 'Escape') cerrarTour(); });
+$('ayuda').addEventListener('click', () => {
+  if ($('crear')) return tutorial('inicio', true);
+  if ($('estampilla')) return tutorial($('sobre') && !$('sobre').classList.contains('abierto') ? 'sobre' : 'panel', true);
+  $('como')?.scrollIntoView({ block: 'start' });
+});
+
+let nuevoCodigo = '';   // el código recién creado se muestra arriba, destacado, la primera vez
 function errorTarjeta(m) {
   app.innerHTML = `<section class="tarjeta"><p class="msg">${esc(m)}</p><a class="boton sec" href="#/">Ir al inicio</a></section>`;
 }
@@ -65,18 +140,26 @@ async function conBoton(boton, msg, tarea) {   // desactiva el botón mientras t
   boton.disabled = true; msg.textContent = '';
   try { await tarea(); } catch (e) { msg.textContent = e.message; } finally { boton.disabled = false; }
 }
+const comoFunciona = `<section class="tarjeta" id="como" style="--i:2">${ACEBO}<h2>¿Cómo funciona?</h2>
+  <div class="pasos">
+    ${[['lazo', 'Crea el grupo', 'Ponle nombre, fecha y, si quieren, un precio máximo.'],
+       ['sobre', 'Invita por WhatsApp', 'Cada uno entra con el enlace y recibe su código secreto.'],
+       ['etiqueta', 'Escribe tu lista', 'Ideas con precio y link, para que acierten con tu regalo.'],
+       ['esfera', 'Sorteo secreto', 'Cada uno abre su sobre y ve solo a quién le regala.']]
+      .map(([ic, t, p], k) => `<div class="paso" style="--i:${k + 3}"><span class="sello-num">${k + 1}</span>${ICONOS[ic]}<b>${t}</b><p>${p}</p></div>`).join('')}
+  </div></section>`;
 
 // ===== Inicio: crear un grupo =====
 function inicio() {
   const mios = memoria.grupos();
   app.innerHTML = `
-  <section class="portada">
-    <div><h1>Tu amigo secreto, sin papelitos</h1>
-      <p>Crea el grupo y comparte el enlace. Cada uno escribe su lista de deseos y el sorteo es secreto, incluso para quien organiza.</p></div>
-    ${REGALO}
+  <section class="portada"><div class="nieve" aria-hidden="true"></div>
+    <div><h1><span class="guion">Tu amigo secreto</span>sin papelitos</h1>
+      <p>Crea el grupo, comparte el enlace y cada uno escribe su lista de deseos. El sorteo es secreto, incluso para quien organiza.</p></div>
+    ${LAZO}
   </section>
-  ${mios.length ? `<section class="tarjeta"><h3>Tus grupos</h3><ul class="lista">${mios.map(g => `<li><a href="#/g/${esc(g.inv)}">${esc(g.nombre)}</a><span class="chip">Entrar</span></li>`).join('')}</ul></section>` : ''}
-  <form class="tarjeta" id="f-crear" novalidate>
+  ${mios.length ? `<section class="tarjeta" style="--i:0"><h3>Tus grupos</h3><ul class="lista">${mios.map(g => `<li><a href="#/g/${esc(g.inv)}">${esc(g.nombre)}</a><span class="chip">Entrar</span></li>`).join('')}</ul></section>` : ''}
+  <form class="tarjeta" id="f-crear" novalidate style="--i:1">${ACEBO}
     <h2>Crear un grupo</h2>
     <label>Nombre del grupo<input id="c-nombre" maxlength="60" placeholder="Navidad familia 2026" required></label>
     <label>Tu nombre<input id="c-yo" maxlength="40" placeholder="Así te verán los demás" required autocomplete="given-name"></label>
@@ -85,19 +168,22 @@ function inicio() {
       <label>Precio máximo (S/)<input id="c-precio" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="Opcional"></label>
     </div>
     <p class="msg" id="c-msg" role="alert"></p>
-    <button type="submit">Crear grupo</button>
-  </form>`;
+    <button type="submit" id="crear">Crear grupo</button>
+  </form>
+  ${comoFunciona}`;
+  nieve(app.querySelector('.portada .nieve'), 12);
   $('f-crear').addEventListener('submit', e => {
     e.preventDefault();
     const nombre = $('c-nombre').value.trim(), yo = $('c-yo').value.trim(), precio = $('c-precio').value;
     if (!nombre || !yo) { $('c-msg').textContent = 'Escribe el nombre del grupo y tu nombre.'; return; }
-    conBoton(e.target.querySelector('button'), $('c-msg'), async () => {
+    conBoton($('crear'), $('c-msg'), async () => {
       const r = await rpc('crear_grupo', { p_nombre: nombre, p_mi_nombre: yo, p_fecha: $('c-fecha').value || null, p_precio_max: precio ? Number(precio) : null });
       memoria.guardar(r.invitacion, r.codigo); memoria.recordar(r.invitacion, nombre);
       nuevoCodigo = r.codigo;
       location.hash = '#/g/' + r.invitacion;
     });
   });
+  setTimeout(() => tutorial('inicio'), 900);
 }
 
 // ===== Grupo sin código: unirse o entrar =====
@@ -109,24 +195,25 @@ async function verGrupo(inv) {
   try { r = await rpc('ver_grupo', { p_invitacion: inv }); } catch (e) { return errorTarjeta(e.message); }
   const g = r.grupo;
   app.innerHTML = `
-  <section class="tarjeta">
+  <section class="tarjeta" style="--i:0">${ACEBO}
     <span class="etq">Te invitaron a</span><h2>${esc(g.nombre)}</h2>${datos(g)}
     <span class="etq">Ya están (${r.participantes.length})</span>
     <p>${r.participantes.map(esc).join(', ')}</p>
   </section>
-  ${g.sorteado ? '<section class="tarjeta"><p><b>El sorteo ya se hizo.</b> Si eres parte del grupo, entra con tu código.</p></section>' : `
-  <form class="tarjeta" id="f-unir" novalidate>
+  ${g.sorteado ? '<section class="tarjeta" style="--i:1"><p><b>El sorteo ya se hizo.</b> Si eres parte del grupo, entra con tu código.</p></section>' : `
+  <form class="tarjeta" id="f-unir" novalidate style="--i:1">
     <h3>Unirme al grupo</h3>
     <label>Tu nombre<input id="u-nombre" maxlength="40" required autocomplete="given-name" placeholder="Como te conocen en el grupo"></label>
     <p class="msg" id="u-msg" role="alert"></p>
     <button type="submit">Unirme</button>
   </form>`}
-  <form class="tarjeta" id="f-codigo" novalidate>
+  <form class="tarjeta" id="f-codigo" novalidate style="--i:2">
     <h3>Ya tengo mi código</h3>
     <label>Código<input id="e-cod" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-2345"></label>
     <p class="msg" id="e-msg" role="alert"></p>
     <button type="submit" class="sec">Entrar</button>
-  </form>`;
+  </form>
+  ${comoFunciona}`;
   $('f-unir')?.addEventListener('submit', e => {
     e.preventDefault();
     const nombre = $('u-nombre').value.trim();
@@ -150,9 +237,10 @@ async function verGrupo(inv) {
   });
 }
 
-// ===== Mi panel: lo que me tocó, mi lista, participantes y sorteo =====
+// ===== Mi panel: el sobre, mi código, mi lista, participantes y sorteo =====
 let deseos = [];
 async function panel(inv, cod) {
+  cerrarTour();
   app.innerHTML = '<p class="cargando">Cargando…</p>';
   let r;
   try { r = await rpc('entrar', { p_invitacion: inv, p_codigo: cod }); }
@@ -163,39 +251,59 @@ async function panel(inv, cod) {
   const g = r.grupo, yo = r.yo, n = r.participantes.length, destacado = nuevoCodigo === cod;
   memoria.recordar(inv, g.nombre);
   deseos = yo.deseos.map(d => ({ ...d }));
-  const tarjetaCodigo = `<section class="tarjeta"><h3>${destacado ? '¡Listo! Este es tu código' : 'Tu código'}</h3>
-    <div class="codigo">${esc(fmtCodigo(cod))}</div>
-    <p class="nota">Anótalo o toma captura: con él entras desde otro celular. Este celular ya lo recuerda.</p></section>`;
+  const tarjetaCodigo = i => `<section class="tarjeta" style="--i:${i}"><h3>${destacado ? '¡Listo! Este es tu código' : 'Tu código secreto'}</h3>
+    <div class="estampilla" id="estampilla"><div class="estampilla-in"><small>AMIGO SECRETO · CORREO DE NAVIDAD</small>
+      <div class="codigo">${esc(fmtCodigo(cod))}</div><small>${esc(yo.nombre.toUpperCase())}</small></div>
+      <span class="valor">${g.precio_max ? esc(soles(g.precio_max)) : '✶'}</span></div>
+    <p class="nota">Anótalo o tómale captura: con él entras desde otro celular. Este celular ya lo recuerda.</p></section>`;
   app.innerHTML = `
-  ${r.asignado ? `<section class="tarjeta toco"><span class="etq">🎁 Te tocó regalarle a</span><h2>${esc(r.asignado.nombre)}</h2>${datos(g)}
-    <span class="etq">Su lista de deseos</span>${listaDeseos(r.asignado.deseos, 'Todavía no escribió su lista. Vuelve a mirar más tarde.')}</section>` : ''}
-  ${destacado ? tarjetaCodigo : ''}
-  <section class="tarjeta">
+  ${r.asignado ? `<section class="tarjeta" style="--i:0">${ACEBO}<h2>Tu misión navideña</h2>
+    <div class="sobre-zona" id="sobre-zona"><div class="sobre" id="sobre" role="button" tabindex="0" aria-label="Abrir el sobre para ver a quién le regalas">
+      <div class="sobre-fondo"></div>
+      <div class="carta"><span class="etq">Te tocó regalarle a</span><span class="nombre">${esc(r.asignado.nombre)}</span></div>
+      <div class="sobre-frente"></div><div class="solapa"></div><div class="sello">${ESTRELLA}</div>
+    </div></div>
+    <p class="toca" id="toca">Toca el sobre para abrirlo</p>
+    <div id="regalo" hidden>${datos(g)}<span class="etq">Su lista de deseos</span>${etiquetas(r.asignado.deseos, 'Todavía no escribió su lista. Vuelve a mirar más tarde.')}</div>
+  </section>` : ''}
+  ${destacado ? tarjetaCodigo(1) : ''}
+  <section class="tarjeta" style="--i:2">
     <span class="etq">Grupo</span><h2>${esc(g.nombre)}</h2>${datos(g)}
     ${g.sorteado ? '' : `<p class="nota">Todavía no se hace el sorteo. ${yo.es_org ? 'Tú lo haces cuando estén todos.' : 'Lo hace quien organiza cuando estén todos.'}</p>`}
   </section>
-  <section class="tarjeta">
+  <section class="tarjeta" style="--i:3">
     <h3>Mi lista de deseos</h3>
     <p class="nota">Hasta 10 ideas, para que quien te toque sepa qué regalarte${g.precio_max ? ` (máximo ${esc(soles(g.precio_max))})` : ''}.</p>
     <div class="editor" id="editor"></div>
     <div class="acciones"><button type="button" class="sec" id="agregar">+ Agregar deseo</button><button type="button" id="guardar">Guardar mi lista</button></div>
     <p class="msg" id="d-msg" role="status"></p>
   </section>
-  <section class="tarjeta">
+  <section class="tarjeta" style="--i:4">
     <h3>Participantes (${n})</h3>
     <ul class="lista">${r.participantes.map(p => `<li><span>${esc(p.nombre)}${p.id === yo.id ? ' (tú)' : ''}${p.es_org ? ' · organiza' : ''}</span>
       <span class="datos"><span class="chip ${p.tiene_lista ? 'si' : ''}" ${p.id === yo.id ? 'id="mi-chip"' : ''}>${p.tiene_lista ? '✓ Con lista' : 'Sin lista'}</span>${yo.es_org && !g.sorteado && p.id !== yo.id ? `<button type="button" class="peligro" data-quitar="${esc(p.id)}">Quitar</button>` : ''}</span></li>`).join('')}</ul>
-    ${g.sorteado ? '' : `<a class="boton wa" target="_blank" rel="noopener" href="${esc(waLink(inv, g))}">Invitar por WhatsApp</a>
+    ${g.sorteado ? '' : `<a class="boton wa" id="invitar" target="_blank" rel="noopener" href="${esc(waLink(inv, g))}">Invitar por WhatsApp</a>
       <p class="nota">O comparte este enlace: <b>${esc(enlace(inv))}</b></p>`}
     ${yo.es_org && !g.sorteado ? `<button type="button" id="sortear" ${n < 3 ? 'disabled' : ''}>Sortear (${n} ${n === 1 ? 'persona' : 'personas'})</button>${n < 3 ? '<p class="nota">Se necesitan al menos 3 personas.</p>' : ''}` : ''}
     <button type="button" class="sec" id="actualizar">Actualizar</button>
     <p class="msg" id="p-msg" role="alert"></p>
   </section>
-  ${destacado ? '' : tarjetaCodigo}
+  ${destacado ? '' : tarjetaCodigo(5)}
   <button type="button" class="sec" id="salir">Salir de este grupo en este celular</button>`;
   nuevoCodigo = '';
   pintarEditor();
 
+  const sobre = $('sobre');
+  if (sobre) {
+    const abrir = () => {
+      sobre.classList.add('abierto'); $('sobre-zona').classList.add('abierto');
+      $('regalo').hidden = false; $('toca').hidden = true; sobre.setAttribute('aria-label', 'Sobre abierto');
+      escribir('as-abierto-' + inv, '1'); cerrarTour();
+    };
+    if (leer('as-abierto-' + inv)) abrir();
+    sobre.addEventListener('click', abrir);
+    sobre.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
+  }
   $('editor').addEventListener('input', e => {
     const i = e.target.dataset.i, k = e.target.dataset.k;
     if (i != null) { deseos[i][k] = e.target.value; $('d-msg').textContent = ''; }
@@ -232,6 +340,7 @@ async function panel(inv, cod) {
     if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = `¿Seguro? Para volver necesitarás tu código ${fmtCodigo(cod)}`; return; }
     memoria.olvidar(inv); location.hash = '#/';
   });
+  setTimeout(() => { if (sobre && !sobre.classList.contains('abierto')) tutorial('sobre'); else tutorial('panel'); }, 900);
 }
 function pintarEditor() {
   $('editor').innerHTML = deseos.length ? deseos.map((d, i) => `<div class="item">
@@ -243,6 +352,7 @@ function pintarEditor() {
 }
 
 function ruta() {
+  cerrarTour();
   const m = location.hash.match(/^#\/g\/([a-z0-9]{10})$/i);
   if (m) verGrupo(m[1].toLowerCase()); else inicio();
   scrollTo(0, 0);
